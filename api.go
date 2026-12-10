@@ -3,7 +3,9 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
+	"sync"
 	"time"
 )
 
@@ -80,9 +82,61 @@ func recuperer[T any](endpoint string, dest *T) error {
 	return nil
 }
 
-// getAgents renvoie les agents jouables. Le filtre est fait à la main en Go :
-// l'API renvoie aussi un doublon non jouable, qu'on écarte ici.
+// ---------- Cache mémoire ----------
+
+// dureeCache : les données Valorant changent rarement, on les garde 1h.
+const dureeCache = time.Hour
+
+// entreeCache est une donnée gardée en mémoire avec son heure de chargement.
+type entreeCache struct {
+	donnees  any
+	chargeLe time.Time
+}
+
+var (
+	cacheMu sync.Mutex // protège cache : plusieurs visiteurs en même temps
+	cache   = map[string]entreeCache{}
+)
+
+// enCache renvoie la donnée rangée sous cle si elle a moins d'une heure.
+// Sinon elle appelle charger() et garde le résultat. Si charger() échoue
+// mais qu'une ancienne donnée existe, on sert l'ancienne donnée : le site
+// reste utilisable même quand l'API est hors ligne.
+// Le verrou est gardé pendant le chargement pour qu'un seul visiteur
+// appelle l'API à la fois.
+func enCache[T any](cle string, charger func() (T, error)) (T, error) {
+	cacheMu.Lock()
+	defer cacheMu.Unlock()
+
+	ancienne, existe := cache[cle]
+	if existe && time.Since(ancienne.chargeLe) < dureeCache {
+		return ancienne.donnees.(T), nil
+	}
+
+	donnees, err := charger()
+	if err != nil {
+		if existe {
+			log.Printf("cache %s : API en erreur, ancienne donnée servie (%v)", cle, err)
+			return ancienne.donnees.(T), nil
+		}
+		var vide T
+		return vide, err
+	}
+
+	cache[cle] = entreeCache{donnees: donnees, chargeLe: time.Now()}
+	return donnees, nil
+}
+
+// ---------- Agents ----------
+
+// getAgents renvoie les agents jouables, depuis le cache si possible.
 func getAgents() ([]Agent, error) {
+	return enCache("agents", chargerAgents)
+}
+
+// chargerAgents appelle l'API. Le filtre est fait à la main en Go :
+// l'API renvoie aussi un doublon non jouable, qu'on écarte ici.
+func chargerAgents() ([]Agent, error) {
 	var tous []Agent
 	if err := recuperer("agents", &tous); err != nil {
 		return nil, err
