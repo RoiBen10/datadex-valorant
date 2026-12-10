@@ -1,0 +1,10 @@
+{{define "titre"}}Erreur {{.Code}}{{end}}
+
+{{define "contenu"}}
+<section class="erreur">
+    <p class="erreur-code">{{.Code}}</p>
+    <h1>{{.Titre}}</h1>
+    <p>{{.Message}}</p>
+    <a class="bouton" href="/">Retour à l'accueil</a>
+</section>
+{{end}}
