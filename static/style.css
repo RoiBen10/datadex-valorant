@@ -1,0 +1,198 @@
+/* DataDex Valorant — feuille de style de base */
+
+@import url("https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600&display=swap");
+
+:root {
+    --rouge: #FF4655;
+    --rouge-fonce: #BD3944;
+    --fond: #0F1923;
+    --fond-clair: #1F2731;
+    --bordure: #2C3640;
+    --texte: #ECE8E1;
+    --texte-doux: #8B978F;
+    --police-titre: "Oswald", "Arial Narrow", sans-serif;
+    --police-texte: "Inter", system-ui, sans-serif;
+    --largeur: 1200px;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--fond);
+    color: var(--texte);
+    font-family: var(--police-texte);
+    line-height: 1.5;
+}
+
+a {
+    color: inherit;
+}
+
+h1,
+h2,
+h3 {
+    font-family: var(--police-titre);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1.1;
+}
+
+/* ---------- Header ---------- */
+
+.header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 2rem;
+    padding: 1rem 2rem;
+    background: var(--fond-clair);
+    border-bottom: 3px solid var(--rouge);
+}
+
+.logo {
+    font-family: var(--police-titre);
+    font-size: 1.5rem;
+    font-weight: 700;
+    text-decoration: none;
+    letter-spacing: 0.08em;
+}
+
+.logo span {
+    color: var(--rouge);
+}
+
+.nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+}
+
+.nav a {
+    font-family: var(--police-titre);
+    text-transform: uppercase;
+    text-decoration: none;
+    letter-spacing: 0.06em;
+    color: var(--texte-doux);
+    transition: color 0.2s;
+}
+
+.nav a:hover,
+.nav a:focus-visible {
+    color: var(--rouge);
+}
+
+.recherche {
+    display: flex;
+    margin-left: auto;
+}
+
+.recherche input {
+    width: 16rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--bordure);
+    border-right: none;
+    background: var(--fond);
+    color: var(--texte);
+    font: inherit;
+}
+
+.recherche input:focus {
+    outline: 2px solid var(--rouge);
+    outline-offset: -2px;
+}
+
+.recherche button,
+.bouton {
+    padding: 0.5rem 1rem;
+    border: none;
+    background: var(--rouge);
+    color: #fff;
+    font-family: var(--police-titre);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    /* Coin coupé façon Valorant */
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+    transition: background 0.2s;
+}
+
+.recherche button:hover,
+.bouton:hover {
+    background: var(--rouge-fonce);
+}
+
+/* ---------- Contenu ---------- */
+
+.contenu {
+    flex: 1;
+    width: 100%;
+    max-width: var(--largeur);
+    margin: 0 auto;
+    padding: 2rem;
+}
+
+.hero {
+    padding: 4rem 0;
+    text-align: center;
+}
+
+.hero h1 {
+    margin: 0 0 1rem;
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    color: var(--rouge);
+}
+
+.hero p {
+    margin: 0;
+    color: var(--texte-doux);
+    font-size: 1.15rem;
+}
+
+/* ---------- Footer ---------- */
+
+.footer {
+    padding: 1.5rem 2rem;
+    background: var(--fond-clair);
+    border-top: 1px solid var(--bordure);
+    color: var(--texte-doux);
+    font-size: 0.875rem;
+    text-align: center;
+}
+
+.footer p {
+    margin: 0.25rem 0;
+}
+
+.footer a:hover {
+    color: var(--rouge);
+}
+
+/* ---------- Petits écrans ---------- */
+
+@media (max-width: 800px) {
+    .header {
+        padding: 1rem;
+    }
+
+    .recherche {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .recherche input {
+        flex: 1;
+        width: auto;
+    }
+
+    .contenu {
+        padding: 1rem;
+    }
+}
