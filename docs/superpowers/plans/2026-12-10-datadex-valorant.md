@@ -1,6 +1,6 @@
 # DataDex Valorant Implementation Plan
 
-> **For agentic workers:** une tâche par créneau de 30 min. Chaque tâche : branche dédiée → commits → merge `--no-ff` dans `main` → push. Cases `- [ ]` cochées au fil de l'eau.
+> **For agentic workers:** UNE SEULE petite étape par session de travail (prochaine case `- [ ]` non cochée). Chaque étape : se placer sur la branche de sa fonctionnalité (la créer depuis `main` si besoin), coder, vérifier, cocher la case, commit Conventional Commits en français, push de la branche. Quand la dernière étape d'une fonctionnalité est faite : merge `--no-ff` dans `main` et push `main`.
 
 **Goal:** Site Go + HTML/CSS (sans JS) qui affiche skins, agents et maps de Valorant depuis valorant-api.com, avec recherche, filtres, pagination et favoris codés à la main.
 
@@ -16,83 +16,74 @@
 - Tous les appels API avec `?language=fr-FR`, timeout client 10 s.
 - Jamais de paramètres de recherche/filtre/pagination de l'API.
 - Couleur principale `#FF4655`, fond sombre.
-- Conventional Commits en français, une branche par tâche, `main` toujours fonctionnel.
+- Conventional Commits en français, une branche par fonctionnalité, `main` toujours fonctionnel.
 - Port d'écoute : `:8080`.
 
 ## Review Focus
 
-- API hors ligne au premier lancement → page 503, le serveur ne plante pas (Tâche 2).
-- `?page=999`, `?page=abc`, `?parPage=7` → valeurs ramenées dans les bornes (page 1..max, parPage ∈ {10,20,30}, défaut 20) (Tâche 6).
-- Recherche vide ou sans résultat → message « Aucun skin trouvé », pas de page blanche (Tâche 6).
-- `/agents/{id}` ou `/skins/{id}` inconnu → 404 (Tâches 3, 5).
-- `favoris.json` absent ou vide → liste vide, fichier recréé à l'écriture ; doublon ignoré (Tâche 7).
+- API hors ligne au premier lancement → page 503, le serveur ne plante pas (étape 8).
+- `?page=999`, `?page=abc`, `?parPage=7` → page ramenée dans 1..max, parPage ∈ {10,20,30}, défaut 20 (étape 18).
+- Recherche vide ou sans résultat → message « Aucun skin trouvé » (étape 20).
+- `/agents/{id}`, `/maps/{id}`, `/skins/{id}` inconnu → 404 (étapes 9, 12, 15).
+- `favoris.json` absent ou vide → liste vide ; doublon ignoré (étape 21).
+
+## Interfaces partagées
+
+- `render(w http.ResponseWriter, page string, data any)` et `renderErreur(w http.ResponseWriter, code int, msg string)` — `handlers.go`.
+- `getAgents() ([]Agent, error)` (filtre `isPlayableCharacter`), `getMaps() ([]Map, error)`, `getWeapons() ([]Weapon, error)`, `getTiers() ([]ContentTier, error)` — `api.go`.
+- `type SkinItem struct{ ID, Nom, Arme, Categorie, Rarete, CouleurRarete, Icone, Theme string; Chromas []Chroma; Videos []string }` ; `buildSkins(weapons []Weapon, tiers []ContentTier) []SkinItem` — `skins.go`.
+- `rechercher(skins []SkinItem, q string) []SkinItem`, `filtrer(skins []SkinItem, arme, rarete, categorie string) []SkinItem`, `paginer(skins []SkinItem, page, parPage int) (res []SkinItem, page, totalPages int)` — `skins.go`.
+- `chargerFavoris() ([]string, error)`, `ajouterFavori(id string) error`, `retirerFavori(id string) error` — `favoris.go`.
 
 ---
 
-### Tâche 1 (10h15) : Socle serveur — branche `feat/socle`
+## Fonctionnalité A — Socle (branche `feat/socle`)
 
-**Files:** Create `go.mod`, `main.go`, `handlers.go`, `templates/layout.html`, `templates/accueil.html`, `templates/erreur.html`, `static/style.css`
+- [ ] **1.** `go mod init datadex-valorant` + `main.go` minimal : `GET /{$}` répond « DataDex Valorant ». Vérif : `curl localhost:8080/` → 200.
+- [ ] **2.** `templates/layout.html` (header avec nav Accueil/Skins/Agents/Maps/Favoris/À propos + barre de recherche `GET /recherche`, footer) + `templates/accueil.html` ; `render()` dans `handlers.go`.
+- [ ] **3.** `static/style.css` de base (variables couleurs, fond sombre, `#FF4655`, header/footer) servi par `GET /static/`.
+- [ ] **4.** `templates/erreur.html` + `renderErreur()` ; route inconnue → 404. Vérif : `/nimporte` → 404. **Merge dans `main`.**
 
-**Produces:** `render(w http.ResponseWriter, page string, data any)` ; `renderErreur(w http.ResponseWriter, code int, msg string)`.
+## Fonctionnalité B — Agents (branche `feat/agents`)
 
-- [ ] `go mod init datadex-valorant`
-- [ ] `main.go` : `http.NewServeMux`, `GET /static/` (FileServer), `GET /{$}` → accueil, `/` → 404.
-- [ ] `layout.html` : header (logo + nav Accueil/Skins/Agents/Maps/Favoris/À propos + barre de recherche `GET /recherche`) et footer.
-- [ ] `style.css` : variables couleurs, fond sombre, rouge `#FF4655`, header/footer.
-- [ ] Vérif : `go run .` puis `curl -s -o /dev/null -w "%{http_code}" localhost:8080/` → `200`, `/nimporte` → `404`.
-- [ ] Commit `feat: socle serveur Go avec layout header/footer`, merge, push.
+- [ ] **5.** `api.go` : client HTTP (timeout 10 s, `language=fr-FR`), structs `Agent`/`Role`/`Ability`, `getAgents()`.
+- [ ] **6.** Cache mémoire (`sync.Mutex`, TTL 1h, sert l'ancienne donnée si le refresh échoue).
+- [ ] **7.** `GET /agents` + `templates/agents.html` : grille portrait + nom + rôle.
+- [ ] **8.** API indisponible sans cache → 503. Vérif hors ligne.
+- [ ] **9.** `GET /agents/{id}` + `templates/agent.html` : portrait, rôle, description, 4 compétences, `<audio controls>`. Id inconnu → 404.
+- [ ] **10.** Accueil : hero + 4 agents en vedette (`math/rand/v2`). **Merge dans `main`.**
 
-### Tâche 2 (10h45) : Client API + cache + liste agents — branche `feat/api-agents`
+## Fonctionnalité C — Maps (branche `feat/maps`)
 
-**Files:** Create `api.go`, `templates/agents.html` ; Modify `main.go`, `handlers.go`
+- [ ] **11.** Structs `Map`/`Callout`, `getMaps()`, `GET /maps` avec badge « Compétitif » (callouts > 0) ou « Autre ».
+- [ ] **12.** `GET /maps/{id}` : splash, minimap, callouts groupés par `regionName`. Id inconnu → 404. **Merge dans `main`.**
 
-**Produces:** structs `Agent`, `Role`, `Ability`, `Map`, `Callout`, `Weapon`, `Skin`, `Chroma`, `ContentTier` ; `getAgents() ([]Agent, error)` (filtre `isPlayableCharacter`), `getMaps() ([]Map, error)`, `getWeapons() ([]Weapon, error)`, `getTiers() ([]ContentTier, error)`. Cache : map protégée par `sync.Mutex`, TTL 1h, sert l'ancienne donnée si le refresh échoue.
+## Fonctionnalité D — Skins (branche `feat/skins`)
 
-- [ ] `GET /agents` : grille portrait + nom + rôle.
-- [ ] Erreur API sans cache → `renderErreur(w, 503, "API Valorant indisponible")`.
-- [ ] Vérif : `/agents` → 200 avec ~28 agents ; couper le réseau au premier lancement → 503.
-- [ ] Commit, merge, push.
+- [ ] **13.** Structs `Weapon`/`Skin`/`Chroma`/`ContentTier`, `getWeapons()`, `getTiers()`, `buildSkins()` (exclut skins sans rareté et « Standard »/« Aléatoire »).
+- [ ] **14.** `GET /skins` + `templates/skins.html` : grille triée par nom.
+- [ ] **15.** `GET /skins/{id}` + `templates/skin.html` : chromas, `<video controls>`, skins du même thème. Id inconnu → 404. **Merge dans `main`.**
 
-### Tâche 3 (11h15) : Détail agent + accueil — branche `feat/agents-detail`
+## Fonctionnalité E — Recherche, filtres, pagination (branche `feat/recherche-filtres`)
 
-**Files:** Create `templates/agent.html` ; Modify `handlers.go`, `templates/accueil.html`
+- [ ] **16.** `skins_test.go` `TestRechercher` (« prime » trouve « Vandal Prime », « vandal » trouve tous les Vandal, insensible à la casse) → FAIL → `rechercher()` → PASS.
+- [ ] **17.** `TestFiltrerCumulable` → `filtrer()` sur arme, rareté, catégorie.
+- [ ] **18.** `TestPaginerBornes` (page 999 → dernière, parPage 7 → 20) → `paginer()`.
+- [ ] **19.** Formulaire GET dans `skins.html` : 3 `<select>` + `parPage`, liens de pagination qui gardent les paramètres.
+- [ ] **20.** `GET /recherche?q=` + `templates/recherche.html`, message si 0 résultat. **Merge dans `main`.**
 
-- [ ] `GET /agents/{id}` : grand portrait sur fond coloré, rôle + description, 4 compétences, `<audio controls>` voice line. Id inconnu → 404.
-- [ ] Accueil : hero + 4 agents en vedette (tirage aléatoire `math/rand/v2`).
-- [ ] Commit, merge, push.
+## Fonctionnalité F — Favoris (branche `feat/favoris`)
 
-### Tâche 4 (11h45) : Maps — branche `feat/maps`
+- [ ] **21.** `favoris.go` : lecture/écriture `favoris.json` protégée par `sync.Mutex`.
+- [ ] **22.** `POST /favoris/ajouter` et `/favoris/retirer` + bouton ★ sur skins et détail, redirection vers la page d'origine.
+- [ ] **23.** `GET /favoris` + `templates/favoris.html` avec bouton retirer. **Merge dans `main`.**
 
-**Files:** Create `templates/maps.html`, `templates/map.html` ; Modify `handlers.go`
+## Fonctionnalité G — Finitions (branche `feat/finitions`)
 
-- [ ] `GET /maps` : toutes les maps, badge « Compétitif » si `len(callouts) > 0`, sinon « Autre ».
-- [ ] `GET /maps/{id}` : splash, minimap, callouts groupés par `regionName` (map → slice, trié). Id inconnu → 404.
-- [ ] Commit, merge, push.
+- [ ] **24.** `GET /a-propos` + FAQ (4 questions du sujet).
+- [ ] **25.** README complet (présentation, installation, routes, endpoints).
+- [ ] **26.** Passe design (coins coupés, police, responsive). **Merge dans `main`.**
 
-### Tâche 5 (12h15) : Collection skins + détail — branche `feat/skins`
+## Plus tard
 
-**Files:** Create `skins.go`, `templates/skins.html`, `templates/skin.html` ; Modify `handlers.go`
-
-**Produces:** `type SkinItem struct{ ID, Nom, Arme, Categorie, Rarete, CouleurRarete, Icone, Theme string; Chromas []Chroma; Videos []string }` ; `buildSkins(weapons []Weapon, tiers []ContentTier) []SkinItem` (exclut `contentTierUuid` vide et noms « Standard »/« Aléatoire »).
-
-- [ ] `GET /skins` : grille (sans filtres pour l'instant), tri alphabétique.
-- [ ] `GET /skins/{id}` : chromas, `<video controls>` des niveaux/chromas qui ont `streamedVideo`, skins du même thème (même `themeUuid`). Id inconnu → 404.
-- [ ] Commit, merge, push.
-
-### Tâche 6 (12h45) : Recherche, filtres, pagination — branche `feat/recherche-filtres`
-
-**Files:** Modify `skins.go`, `handlers.go`, `templates/skins.html` ; Create `skins_test.go`, `templates/recherche.html`
-
-**Produces:** `rechercher(skins []SkinItem, q string) []SkinItem` ; `filtrer(skins []SkinItem, arme, rarete, categorie string) []SkinItem` ; `paginer(skins []SkinItem, page, parPage int) (res []SkinItem, page, totalPages int)`.
-
-- [ ] Tests d'abord : `TestRechercherNomEtArme` (« prime » trouve « Vandal Prime » ; « vandal » trouve tous les skins Vandal ; insensible à la casse), `TestFiltrerCumulable` (arme + rareté réduit l'ensemble), `TestPaginerBornes` (page 999 → dernière, parPage 7 → 20).
-- [ ] `go test ./...` → FAIL, implémenter, → PASS.
-- [ ] Formulaire GET dans `skins.html` : 3 `<select>` + `parPage`, liens de pagination qui conservent les paramètres.
-- [ ] `GET /recherche?q=` réutilise filtres + pagination, message si 0 résultat.
-- [ ] Commit, merge, push.
-
-### Après 12h45 (non planifié aujourd'hui)
-
-- Tâche 7 : favoris (`favoris.go`, `sync.Mutex`, POST ajouter/retirer, page `/favoris`).
-- Tâche 8 : `/a-propos` + FAQ, README complet, design final.
-- Tâche 9 : bonus meta agents.
+- Bonus meta agents (autre source de données à trouver).
