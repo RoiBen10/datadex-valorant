@@ -1,0 +1,13 @@
+# Binaires Go
+datadex-valorant
+*.exe
+*.out
+*.test
+
+# Environnement / secrets
+.env
+
+# OS / éditeurs
+.DS_Store
+.vscode/
+.idea/
