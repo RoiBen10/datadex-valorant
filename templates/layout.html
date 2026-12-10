@@ -1,0 +1,35 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{template "titre" .}} · DataDex Valorant</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header class="header">
+        <a class="logo" href="/">DATADEX <span>VALORANT</span></a>
+        <nav class="nav">
+            <a href="/">Accueil</a>
+            <a href="/skins">Skins</a>
+            <a href="/agents">Agents</a>
+            <a href="/maps">Maps</a>
+            <a href="/favoris">Favoris</a>
+            <a href="/a-propos">À propos</a>
+        </nav>
+        <form class="recherche" action="/recherche" method="get">
+            <input type="search" name="q" placeholder="Rechercher un skin ou une arme…" aria-label="Rechercher un skin">
+            <button type="submit">Rechercher</button>
+        </form>
+    </header>
+
+    <main class="contenu">
+        {{template "contenu" .}}
+    </main>
+
+    <footer class="footer">
+        <p>DataDex Valorant · Projet « DataDex : fetch &amp; show » · Ynov Aix</p>
+        <p>Données : <a href="https://valorant-api.com" target="_blank" rel="noopener">valorant-api.com</a>. Valorant est une marque de Riot Games.</p>
+    </footer>
+</body>
+</html>{{end}}

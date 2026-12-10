@@ -39,10 +39,10 @@
 
 ## Fonctionnalité A — Socle (branche `feat/socle`)
 
-- [ ] **1.** `go mod init datadex-valorant` + `main.go` minimal : `GET /{$}` répond « DataDex Valorant ». Vérif : `curl localhost:8080/` → 200.
-- [ ] **2.** `templates/layout.html` (header avec nav Accueil/Skins/Agents/Maps/Favoris/À propos + barre de recherche `GET /recherche`, footer) + `templates/accueil.html` ; `render()` dans `handlers.go`.
-- [ ] **3.** `static/style.css` de base (variables couleurs, fond sombre, `#FF4655`, header/footer) servi par `GET /static/`.
-- [ ] **4.** `templates/erreur.html` + `renderErreur()` ; route inconnue → 404. Vérif : `/nimporte` → 404. **Merge dans `main`.**
+- [x] **1.** `go mod init datadex-valorant` + `main.go` minimal : `GET /{$}` répond « DataDex Valorant ». Vérif : `curl localhost:8080/` → 200.
+- [x] **2.** `templates/layout.html` (header avec nav Accueil/Skins/Agents/Maps/Favoris/À propos + barre de recherche `GET /recherche`, footer) + `templates/accueil.html` ; `render()` dans `handlers.go`.
+- [x] **3.** `static/style.css` de base (variables couleurs, fond sombre, `#FF4655`, header/footer) servi par `GET /static/`.
+- [x] **4.** `templates/erreur.html` + `renderErreur()` ; route inconnue → 404. Vérif : `/nimporte` → 404. **Merge dans `main`.**
 
 ## Fonctionnalité B — Agents (branche `feat/agents`)
 
