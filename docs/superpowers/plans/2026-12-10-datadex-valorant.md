@@ -46,7 +46,7 @@
 
 ## Fonctionnalité B — Agents (branche `feat/agents`)
 
-- [ ] **5.** `api.go` : client HTTP (timeout 10 s, `language=fr-FR`), structs `Agent`/`Role`/`Ability`, `getAgents()`.
+- [x] **5.** `api.go` : client HTTP (timeout 10 s, `language=fr-FR`), structs `Agent`/`Role`/`Ability`, `getAgents()`.
 - [ ] **6.** Cache mémoire (`sync.Mutex`, TTL 1h, sert l'ancienne donnée si le refresh échoue).
 - [ ] **7.** `GET /agents` + `templates/agents.html` : grille portrait + nom + rôle.
 - [ ] **8.** API indisponible sans cache → 503. Vérif hors ligne.
